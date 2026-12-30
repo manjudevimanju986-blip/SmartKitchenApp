@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smart Kitchen &amp; Drink Maker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      backdrop-filter: blur(12px);
+    }
+    .chip-on {
+      background: #10b981 !important;
+      color: #020617 !important;
+      border-color: #10b981 !important;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 pb-16">
+  <div class="max-w-3xl mx-auto space-y-4">
+    <!-- Header -->
+    <header class="glass rounded-3xl p-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-black text-white">🍳 Smart Kitchen</h1>
+        <p class="text-[11px] text-slate-400">Ghar ke saaman se khana, juice &amp; cold drink</p>
+      </div>
+      <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+        <span class="text-[11px] text-slate-300 font-bold">Log:</span>
+        <select id="servings" class="bg-transparent text-emerald-400 font-extrabold text-sm focus:outline-none">
+          <option value="1" class="bg-slate-900">1</option>
+          <option value="2" selected class="bg-slate-900">2</option>
+          <option value="4" class="bg-slate-900">4</option>
+          <option value="6" class="bg-slate-900">6</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="grid grid-cols-3 gap-2">
+      <button type="button" data-tab="pantry" class="tab-btn py-2.5 rounded-2xl text-xs font-extrabold bg-emerald-500 text-slate-950">🥕 Pantry Match</button>
+      <button type="button" data-tab="drinks" class="tab-btn py-2.5 rounded-2xl text-xs font-extrabold bg-slate-800 text-slate-300">🥤 Cold Drinks</button>
+      <button type="button" data-tab="custom" class="tab-btn py-2.5 rounded-2xl text-xs font-extrabold bg-slate-800 text-slate-300">➕ Add Recipe</button>
+    </div>
+
+    <!-- Pantry Tab -->
+    <section id="tab-pantry" class="space-y-4">
+      <div class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white">Ghar par kya-kya hai? (Select karein)</h2>
+          <button id="btnClearSel" type="button" class="text-[11px] text-rose-400 font-bold">Reset</button>
+        </div>
+        <div id="ingChips" class="flex flex-wrap gap-2"></div>
+        <div class="flex gap-2 pt-2 border-t border-slate-800">
+          <input id="newIngInput" type="text" placeholder="Nayi sabji/fal add karein..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <button id="btnAddIng" type="button" class="px-4 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">+ Add</button>
+        </div>
+      </div>
+
+      <div id="recipeResults" class="space-y-3"></div>
+    </section>
+
+    <!-- Cold Drinks Tab -->
+    <section id="tab-drinks" class="hidden space-y-3">
+      <div id="drinkResults" class="space-y-3"></div>
+    </section>
+
+    <!-- Add Custom Recipe Tab -->
+    <section id="tab-custom" class="hidden glass rounded-3xl p-4 space-y-3">
+      <h2 class="text-sm font-extrabold text-white">Apni Nayi Recipe Save Karein</h2>
+      <input id="crName" type="text" placeholder="Recipe ka naam (jaise: Aloo Paratha)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+      <select id="crType" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white">
+        <option value="food">Khana / Sabji</option>
+        <option value="drink">Cold Drink / Juice</option>
+      </select>
+      <input id="crIngs" type="text" placeholder="Saaman comma se alag: aloo, pyaj, namak" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+      <textarea id="crSteps" rows="3" placeholder="Banane ka tareeka (ek line me ek step)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white"></textarea>
+      <button id="btnSaveRecipe" type="button" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Save Recipe</button>
+    </section>
+  </div>
+
+  <!-- Recipe Detail Modal -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/75 z-50 p-4 flex items-center justify-center">
+    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <h3 id="mTitle" class="text-lg font-black text-white"></h3>
+        <button id="mClose" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-white font-bold">✕</button>
+      </div>
+      <p id="mMeta" class="text-[11px] font-bold text-emerald-400"></p>
+      <div id="mIngs" class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-xs space-y-1"></div>
+      <div id="mSteps" class="text-xs text-slate-200 space-y-1.5 leading-relaxed"></div>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button id="mSpeak" type="button" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">🔊 Bolkar Sunao</button>
+        <button id="mPrintSlip" type="button" class="py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">🖨️ 58mm Slip PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultIngredients = [
+      'aloo', 'pyaj', 'tamatar', 'namak', 'tel', 'haldi', 'mirch', 'jeera',
+      'doodh', 'cheeni', 'nimbu', 'pani', 'elaichi', 'kala namak', 'chawal', 'dal'
+    ];
+
+    const defaultRecipes = [
+      {
+        name: 'Aloo Jeera (Chatpata)',
+        type: 'food',
+        ings: [
+          { n: 'aloo', q: 150, u: 'g' },
+          { n: 'tel', q: 1, u: 'tbsp' },
+          { n: 'jeera', q: 0.5, u: 'tsp' },
+          { n: 'haldi', q: 0.25, u: 'tsp' },
+          { n: 'namak', q: 0.5, u: 'tsp' }
+        ],
+        steps: [
+          'Aloo ko ubal kar chhote tukdon me kaat lein.',
+          'Kadhai me tel garam karein aur jeera chatkane dein.',
+          'Haldi aur namak daalkar aloo ko 5 minute medium aanch par bhunein.',
+          'Garma-garam serve karein.'
+        ]
+      },
+      {
+        name: 'Pyaj Tamatar Sabji',
+        type: 'food',
+        ings: [
+          { n: 'pyaj', q: 1, u: 'pcs' },
+          { n: 'tamatar', q: 1, u: 'pcs' },
+          { n: 'tel', q: 1, u: 'tbsp' },
+          { n: 'namak', q: 0.5, u: 'tsp' },
+          { n: 'mirch', q: 0.25, u: 'tsp' }
+        ],
+        steps: [
+          'Pyaj aur tamatar ko barik kaat lein.',
+          'Tel garam karke pyaj ko sunahra hone tak bhunein.',
+          'Tamatar, namak aur mirch daalkar naram hone tak pakayein.'
+        ]
+      },
+      {
+        name: 'Ghar ka Campa / Cola (Bina Soda & Fruit)',
+        type: 'drink',
+        ings: [
+          { n: 'cheeni', q: 2, u: 'tbsp' },
+          { n: 'pani', q: 250, u: 'ml' },
+          { n: 'elaichi', q: 1, u: 'pcs' },
+          { n: 'kala namak', q: 0.25, u: 'tsp' }
+        ],
+        steps: [
+          'Pan me cheeni daalkar halki aanch par caramel (gehra brown) hone tak pighlayein.',
+          'Dheere-dheere pani aur kuti hui elaichi daalkar 2 minute ubal lein.',
+          'Thanda hone par kala namak milayein aur fridge me chill karke piyen.'
+        ]
+      },
+      {
+        name: 'Red Bull Style Energy Drink (No Soda/Coffee)',
+        type: 'drink',
+        ings: [
+          { n: 'cheeni', q: 2, u: 'tbsp' },
+          { n: 'pani', q: 250, u: 'ml' },
+          { n: 'namak', q: 0.1, u: 'tsp' },
+          { n: 'elaichi', q: 1, u: 'pcs' }
+        ],
+        steps: [
+          'Pani me cheeni aur thoda sa namak (electrolyte ke liye) acchi tarah ghol lein.',
+          'Isme elaichi powder daalkar 2 minute thanda hone rakh dein.',
+          'Barf (ice) daalkar turant energy drink ki tarah piyen.'
+        ]
+      },
+      {
+        name: 'Hell Style Classic Cold Drink (Homemade)',
+        type: 'drink',
+        ings: [
+          { n: 'cheeni', q: 2.5, u: 'tbsp' },
+          { n: 'pani', q: 250, u: 'ml' },
+          { n: 'kala namak', q: 0.2, u: 'tsp' },
+          { n: 'jeera', q: 0.2, u: 'tsp' }
+        ],
+        steps: [
+          'Cheeni ko pan me halka caramel colour aane tak pakayein.',
+          'Pani aur halka bhuna jeera powder milakar 2 minute ubal lein.',
+          'Chhaan kar kala namak milayein aur thanda hone par serve karein.'
+        ]
+      },
+      {
+        name: 'Meethi Doodh Thandai',
+        type: 'drink',
+        ings: [
+          { n: 'doodh', q: 200, u: 'ml' },
+          { n: 'cheeni', q: 1.5, u: 'tbsp' },
+          { n: 'elaichi', q: 1, u: 'pcs' }
+        ],
+        steps: [
+          'Thande doodh me cheeni aur pisi hui elaichi daalein.',
+          '2 minute acchi tarah shake karein aur serve karein.'
+        ]
+      }
+    ];
+
+    let ingredients = JSON.parse(localStorage.getItem('sk_ings') || 'null') || defaultIngredients;
+    let recipes = JSON.parse(localStorage.getItem('sk_recipes') || 'null') || defaultRecipes;
+    let selected = new Set(['aloo', 'pyaj', 'tamatar', 'cheeni', 'pani']);
+    let currentRecipe = null;
+
+    function saveData() {
+      localStorage.setItem('sk_ings', JSON.stringify(ingredients));
+      localStorage.setItem('sk_recipes', JSON.stringify(recipes));
+    }
+
+    function renderChips() {
+      const box = document.getElementById('ingChips');
+      box.innerHTML = ingredients.map((ing) =>
+        `<button type="button" data-ing="${ing}" class="px-3 py-1.5 rounded-full text-xs border border-slate-700 bg-slate-900 text-slate-300 ${selected.has(ing) ? 'chip-on' : ''}">${ing}</button>`
+      ).join('');
+      box.querySelectorAll('[data-ing]').forEach((b) => {
+        b.onclick = () => {
+          const k = b.dataset.ing;
+          selected.has(k) ? selected.delete(k) : selected.add(k);
+          renderChips();
+          renderRecipes();
+        };
+      });
+    }
+
+    function renderRecipes() {
+      const srv = Number(document.getElementById('servings').value || 2);
+      const foodList = recipes.filter((r) => r.type === 'food').map((r) => {
+        const have = r.ings.filter((i) => selected.has(i.n)).length;
+        const missing = r.ings.filter((i) => !selected.has(i.n)).map((i) => i.n);
+        return { ...r, have, pct: Math.round((have / r.ings.length) * 100), missing };
+      }).sort((a, b) => b.pct - a.pct);
+
+      const cardHtml = (r) => `
+        <button type="button" data-open="${r.name}" class="w-full text-left glass rounded-2xl p-4 hover:border-emerald-400/50 transition space-y-1">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-white">${r.name}</h3>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${r.pct === 100 ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500/20 text-amber-300'}">${r.type === 'drink' ? 'Drink' : r.pct + '% Match'}</span>
+          </div>
+          <p class="text-[11px] text-slate-400">${srv} logo ke liye • ${r.missing && r.missing.length ? 'Missing: ' + r.missing.join(', ') : 'Sab saaman ghar par hai!'}</p>
+        </button>`;
+
+      document.getElementById('recipeResults').innerHTML = foodList.map(cardHtml).join('');
+      document.getElementById('drinkResults').innerHTML = recipes.filter((r) => r.type === 'drink').map((r) => cardHtml({ ...r, pct: 100, missing: [] })).join('');
+
+      document.querySelectorAll('[data-open]').forEach((b) => {
+        b.onclick = () => openModal(recipes.find((x) => x.name === b.dataset.open));
+      });
+    }
+
+    function openModal(r) {
+      if (!r) return;
+      currentRecipe = r;
+      const srv = Number(document.getElementById('servings').value || 2);
+      document.getElementById('mTitle').textContent = r.name;
+      document.getElementById('mMeta').textContent = `Servings: ${srv} log • ${r.type === 'drink' ? 'Homemade Cold Drink / Juice' : 'Kitchen Recipe'}`;
+      document.getElementById('mIngs').innerHTML = '<p class="font-bold text-sky-300 mb-1">Saaman (Quantity):</p>' +
+        r.ings.map((i) => `<div class="flex justify-between"><span>• ${i.n}</span><strong class="text-white">${Number((i.q * srv).toFixed(2))} ${i.u}</strong></div>`).join('');
+      document.getElementById('mSteps').innerHTML = '<p class="font-bold text-sky-300">Tareeka:</p>' +
+        r.steps.map((s, idx) => `<p>${idx + 1}. ${s}</p>`).join('');
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    document.getElementById('mClose').onclick = () => {
+      document.getElementById('modal').classList.add('hidden');
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    };
+
+    document.getElementById('mSpeak').onclick = () => {
+      if (!currentRecipe || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const txt = currentRecipe.name + '. ' + currentRecipe.steps.join('. ');
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'hi-IN';
+      speechSynthesis.speak(u);
+    };
+
+    document.getElementById('mPrintSlip').onclick = () => {
+      if (!currentRecipe) return;
+      const srv = Number(document.getElementById('servings').value || 2);
+      const lines = [
+        currentRecipe.name.toUpperCase(),
+        `SERVINGS: ${srv} LOG`,
+        '--------------------------------',
+        'SAAMAN:',
+        ...currentRecipe.ings.map((i) => `- ${i.n}: ${Number((i.q * srv).toFixed(2))} ${i.u}`),
+        '--------------------------------',
+        'TAREEKA:',
+        ...currentRecipe.steps.map((s, idx) => `${idx + 1}. ${s}`)
+      ];
+      const c = document.createElement('canvas');
+      c.width = 384;
+      c.height = 120 + lines.length * 26;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ffffff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = '#000000';
+      x.font = 'bold 14px monospace';
+      let y = 32;
+      lines.forEach((ln) => {
+        x.fillText(ln.slice(0, 38), 14, y);
+        y += 24;
+      });
+      const a = document.createElement('a');
+      a.download = 'Kitchen_Slip_58mm.png';
+      a.href = c.toDataURL('image/png');
+      a.click();
+    };
+
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      b.onclick = () => {
+        const t = b.dataset.tab;
+        ['pantry', 'drinks', 'custom'].forEach((k) => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));
+        document.querySelectorAll('[data-tab]').forEach((x) => {
+          x.className = 'tab-btn py-2.5 rounded-2xl text-xs font-extrabold ' + (x === b ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300');
+        });
+      };
+    });
+
+    document.getElementById('servings').onchange = renderRecipes;
+    document.getElementById('btnClearSel').onclick = () => { selected.clear(); renderChips(); renderRecipes(); };
+    document.getElementById('btnAddIng').onclick = () => {
+      const v = document.getElementById('newIngInput').value.trim().toLowerCase();
+      if (!v) return;
+      if (!ingredients.includes(v)) ingredients.push(v);
+      selected.add(v);
+      document.getElementById('newIngInput').value = '';
+      saveData();
+      renderChips();
+      renderRecipes();
+    };
+    document.getElementById('btnSaveRecipe').onclick = () => {
+      const name = document.getElementById('crName').value.trim();
+      const type = document.getElementById('crType').value;
+      const ings = document.getElementById('crIngs').value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).map((n) => ({ n, q: 1, u: 'unit' }));
+      const steps = document.getElementById('crSteps').value.split('\n').map((s) => s.trim()).filter(Boolean);
+      if (!name || !ings.length || !steps.length) return;
+      recipes.unshift({ name, type, ings, steps });
+      saveData();
+      document.getElementById('crName').value = '';
+      document.getElementById('crIngs').value = '';
+      document.getElementById('crSteps').value = '';
+      renderRecipes();
+      document.querySelector('[data-tab="pantry"]').click();
+    };
+
+    renderChips();
+    renderRecipes();
+  </script>
+</body>
+</html>
